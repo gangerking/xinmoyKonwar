@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced 3D Scroll Animation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0f172a; /* Slate-900 */
+            color: #f8fafc; /* Slate-50 */
+            font-family: 'Inter', sans-serif;
+        }
+        /* This canvas will hold our 3D scene */
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+        /* We put content on top with a higher z-index */
+        .content {
+            position: relative;
+            z-index: 20;
+            padding-top: 100vh; /* Start content after 1 full viewport height */
+        }
+        .content-section {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            max-width: 800px;
+            margin: auto;
+            text-align: center;
+            padding: 2rem;
+        }
+        .content-section h2 {
+            font-size: 3rem;
+            font-weight: 800;
+            background-color: rgba(15, 23, 42, 0.7); /* Background with opacity */
+            backdrop-filter: blur(10px);
+            padding: 2rem;
+            border-radius: 1rem;
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="content">
+        <section class="content-section">
+            <h2 class="text-white">Scroll down to see the magic...</h2>
+        </section>
+        <section class="content-section">
+            <h2 class="text-primary" style="color: #4f46e5;">The 3D object is rotating as you scroll.</h2>
+        </section>
+        <section class="content-section">
+            <h2 class="text-white">This is the "Apple.com" effect, pairing GSAP with Three.js.</h2>
+        </section>
+        <section class="content-section">
+            <h2 class="text-white">Pretty cool, right?</h2>
+        </section>
+    </div>
+    
+    <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.158.0/build/three.module.js"
+        }
+    }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // --- 1. Setup GSAP ---
+        gsap.registerPlugin(ScrollTrigger);
+
+        // --- 2. Setup 3D Scene ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        
+        const renderer = new THREE.WebGLRenderer({
+            alpha: true // Make canvas transparent
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // --- 3. Create a 3D Object ---
+        // We'll use a TorusKnot (a complex donut)
+        const geometry = new THREE.TorusKnotGeometry(1, 0.4, 100, 16);
+        const material = new THREE.MeshStandardMaterial({ 
+            color: 0x4f46e5, // Your 'primary' color
+            metalness: 0.7,
+            roughness: 0.3
+        });
+        const mesh = new THREE.Mesh(geometry, material);
+        scene.add(mesh);
+
+        // --- 4. Add Lighting ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const pointLight = new THREE.PointLight(0xffffff, 1);
+        pointLight.position.set(5, 5, 5);
+        scene.add(pointLight);
+
+        // Set camera position
+        camera.position.z = 5;
+
+        // --- 5. Link 3D to Scroll (The "Apple" Magic) ---
+        // This tells GSAP to animate the 'mesh.rotation'
+        // as the user scrolls. 'scrub: true' makes it
+        // smoothly follow the scrollbar.
+        gsap.to(mesh.rotation, {
+            x: "+=6", // Rotate 6 full circles on X axis
+            y: "+=12", // Rotate 12 full circles on Y axis
+            scrollTrigger: {
+                trigger: ".content", // What triggers the animation
+                start: "top top",    // When to start
+                end: "bottom bottom",// When to end
+                scrub: 1,            // Smoothly "scrub" with the scroll
+            }
+        });
+
+        // --- 6. Render Loop ---
+        // This function runs 60 times a second to draw the scene
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Subtle default rotation
+            mesh.rotation.x += 0.001;
+            mesh.rotation.y += 0.0005;
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // --- 7. Handle Window Resize ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+    </script>
+</body>
+</html>
